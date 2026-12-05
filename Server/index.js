@@ -7,6 +7,8 @@ require('dotenv').config();
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const rideRoutes = require('./routes/rideRoutes');
+const assistRoutes = require('./routes/assistRoutes');
+const vehicleRoutes = require('./routes/vehicleRoutes');
 
 const app = express();
 const server = http.createServer(app);
@@ -21,9 +23,8 @@ app.use(express.json());
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/rides', rideRoutes);
-
-const assistRoutes = require('./routes/assistRoutes')
-app.use('/api/assist', assistRoutes)
+app.use('/api/assist', assistRoutes);
+app.use('/api/vehicles', vehicleRoutes);
 
 // Socket.IO Setup
 const io = new Server(server, {
@@ -40,8 +41,6 @@ io.on('connection', (socket) => {
     socket.join(rideCode);
     console.log(`Rider joined ride room: ${rideCode}`);
 
-    
-    
     // Tell everyone in the room that a new rider joined
     const roomSize = io.sockets.adapter.rooms.get(rideCode)?.size || 1;
     io.to(rideCode).emit('rider-count-update', { count: roomSize });
@@ -52,12 +51,12 @@ io.on('connection', (socket) => {
   });
 
   socket.on('send-reaction', (data) => {
-    socket.to(data.rideCode).emit('receive-reaction', data)
-  })
+    socket.to(data.rideCode).emit('receive-reaction', data);
+  });
 
   socket.on('send-straggler', (data) => {
-    socket.to(data.rideCode).emit('receive-straggler', data)
-  })
+    socket.to(data.rideCode).emit('receive-straggler', data);
+  });
 
   socket.on('disconnect', () => {
     console.log('A rider disconnected:', socket.id);
@@ -65,7 +64,7 @@ io.on('connection', (socket) => {
 });
 
 app.get('/', (req, res) => {
-  res.send('RideSync backend is running!');
+  res.send('RideSync Enterprise Backend is running!');
 });
 
 const PORT = process.env.PORT || 5000;

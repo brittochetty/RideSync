@@ -14,6 +14,32 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  phone: {
+    type: String,
+    default: ''
+  },
+  // Module 2: Emergency & Medical Safety Card
+  bloodGroup: {
+    type: String,
+    enum: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'],
+    default: 'Unknown'
+  },
+  emergencyContact: {
+    name: { type: String, default: '' },
+    phone: { type: String, default: '' },
+    relation: { type: String, default: '' }
+  },
+  // Module 2: Rider Portfolio & Stats
+  riderProfile: {
+    experienceLevel: {
+      type: String,
+      enum: ['beginner', 'intermediate', 'expert', 'road_captain'],
+      default: 'intermediate'
+    },
+    totalDistanceKm: { type: Number, default: 0 },
+    totalRidesCount: { type: Number, default: 0 },
+    bio: { type: String, default: '' }
+  },
   resetPasswordToken: {
     type: String
   },
@@ -26,4 +52,4 @@ const userSchema = new mongoose.Schema({
   }
 });
 
-module.exports = mongoose.model('User', userSchema);  
+module.exports = mongoose.model('User', userSchema);
