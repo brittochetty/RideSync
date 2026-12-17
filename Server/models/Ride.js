@@ -38,6 +38,14 @@ const rideSchema = new mongoose.Schema({
       enum: ['leader', 'sweeper', 'member'],
       default: 'member'
     },
+    vehicle: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Vehicle'
+    },
+    vehicleLabel: {
+      type: String,
+      default: ''
+    },
     location: {
       latitude: Number,
       longitude: Number

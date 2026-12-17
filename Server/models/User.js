@@ -18,6 +18,15 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  address: {
+    type: String,
+    default: ''
+  },
+  gender: {
+    type: String,
+    enum: ['Male', 'Female', 'Other', 'Prefer not to say'],
+    default: 'Prefer not to say'
+  },
   // Module 2: Emergency & Medical Safety Card
   bloodGroup: {
     type: String,

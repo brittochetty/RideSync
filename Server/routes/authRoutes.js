@@ -236,6 +236,8 @@ router.put('/profile', protect, async (req, res) => {
     const {
       name,
       phone,
+      address,
+      gender,
       bloodGroup,
       emergencyContact,
       bio,
@@ -264,6 +266,8 @@ router.put('/profile', protect, async (req, res) => {
 
     if (name && name.trim()) user.name = name.trim();
     if (phone !== undefined) user.phone = phone || '';
+    if (address !== undefined) user.address = address || '';
+    if (gender) user.gender = gender;
     if (bloodGroup) user.bloodGroup = bloodGroup;
 
     // Safely initialize emergencyContact if missing
@@ -303,6 +307,8 @@ router.put('/profile', protect, async (req, res) => {
         name: user.name,
         email: user.email,
         phone: user.phone || '',
+        address: user.address || '',
+        gender: user.gender || 'Prefer not to say',
         bloodGroup: user.bloodGroup || 'Unknown',
         emergencyContact: {
           name: user.emergencyContact?.name || '',

@@ -49,4 +49,37 @@ class Validators {
     }
     return null;
   }
+
+  /// Validates an optional phone number (empty allowed; if provided, must be 7-15 digits).
+  static String? validateOptionalPhone(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+    final cleaned = value.replaceAll(RegExp(r'[\s\-\+\(\)]'), '');
+    if (!RegExp(r'^[0-9]{7,15}$').hasMatch(cleaned)) {
+      return 'Enter a valid phone number (7–15 digits)';
+    }
+    return null;
+  }
+
+  /// Validates a required text field with a minimum length.
+  static String? validateRequiredText(String? value, String fieldLabel) {
+    if (value == null || value.trim().isEmpty) {
+      return '$fieldLabel is required';
+    }
+    return null;
+  }
+
+  /// Validates vehicle registration number (required for motor vehicles, optional for cycles).
+  static String? validateRegistration(String? value, {required bool isCycle}) {
+    if (isCycle) return null;
+    if (value == null || value.trim().isEmpty) {
+      return 'Registration number is required';
+    }
+    final normalized = value.trim().toUpperCase().replaceAll(' ', '');
+    if (!RegExp(r'^[A-Z0-9\-]{4,15}$').hasMatch(normalized)) {
+      return 'Enter a valid registration plate (e.g. MH02AB1234)';
+    }
+    return null;
+  }
 }

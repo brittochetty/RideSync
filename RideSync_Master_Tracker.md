@@ -24,11 +24,11 @@
 | # | Module Name | Priority | Flutter Status | Backend Ready? | Screens | Notes |
 |---|---|---|---|---|---|---|
 | M1 | Auth & Security | P1 | 🟢 | ✅ | 4 | Login, Register, MPIN, Secure Storage via Riverpod |
-| M2 | User Profile & Portfolio | P1 | 🔴 | ✅ | 2 | Profile edit, Rider Portfolio, QR Code |
-| M3 | Home Dashboard / Cockpit | P1 | 🔴 | ✅ | 1 | Dark cockpit UI, ride mode selector |
-| M4 | Garage — Vehicle Management | P2 | 🔴 | ✅ | 3 | Add vehicle, list, verify |
+| M2 | User Profile & Portfolio | P1 | 🟢 | ✅ | 2 | Profile edit (Address, Gender), ICE card, Portfolio, Rider QR Code |
+| M3 | Home Dashboard / Cockpit | P1 | 🟢 | ✅ | 1 | Live GPS stream, stats strip, Create Vehicle + circular garage |
+| M4 | Garage — Vehicle Management | P2 | 🟢 | ✅ | 3 | Add/Edit vehicle, catalog quick-pick, circular drawer, detail sheet |
 | M5 | Digital Garage — Maintenance Log | P2 | 🔴 | ❌ | 2 | Service history, PUC history (manual entry) |
-| M6 | Convoy / Ride Management | P2 | 🔴 | ✅ | 5 | Create, Join, Live map, GPS, Straggler |
+| M6 | Convoy / Ride Management | P2 | 🟡 | ✅ | 5 | Create + Vehicle Picker, Join 6-digit code, Lobby complete; Live map/GPS next |
 | M7 | In-Ride Cockpit (Live HUD) | P2 | 🔴 | ✅ | 1 | Real-time HUD, reactions, turn-by-turn |
 | M8 | Emergency / Assist (SOS) | P3 | 🔴 | ✅ | 1 | SOS, mechanic, towing |
 | M9 | Family Watch | P3 | 🔴 | ⚠️ | 1 | Needs client clarification — what exactly? |
@@ -47,17 +47,17 @@
 | Register | M1 | `/register` | `POST /api/auth/register` | 🟢 |
 | MPIN Setup / Entry | M1 | `/mpin` | `IStorageService` hardware Keystore encryption | 🟢 |
 | Forgot Password | M1 | `/forgot-password` | `POST /api/auth/forgot-password` (Nodemailer) | 🟢 |
-| Home Dashboard | M3 | `/home` | `GET /api/rides` | 🔴 |
-| Rider Profile | M2 | `/profile` | `GET/PUT /api/auth/profile` | 🔴 |
-| Rider Portfolio | M2 | `/portfolio` | `GET/PUT /api/auth/profile` | 🔴 |
-| Rider QR Code | M2 | `/qr` | *(generated locally from profile data)* | 🔴 |
-| Garage — My Vehicles | M4 | `/garage` | `GET /api/vehicles` | 🔴 |
-| Garage — Add Vehicle | M4 | `/garage/add` | `POST /api/vehicles` | 🔴 |
-| Garage — Vehicle Detail | M4 | `/garage/:id` | `GET /api/vehicles/:id` | 🔴 |
+| Home Dashboard | M3 | `/home` | `GET /api/rides` + `GET /api/vehicles` | 🟢 |
+| Rider Profile | M2 | `/profile` | `GET/PUT /api/auth/profile` | 🟢 |
+| Rider Portfolio | M2 | `/portfolio` | `GET/PUT /api/auth/profile` | 🟢 |
+| Rider QR Code | M2 | `/qr` | *(generated locally via qr_flutter)* | 🟢 |
+| Garage — My Vehicles | M4 | `/garage` | `GET /api/vehicles` | 🟢 |
+| Garage — Add Vehicle | M4 | `/garage/add` | `POST /api/vehicles` | 🟢 |
+| Garage — Vehicle Detail | M4 | `/garage/:id` | `PUT/DELETE /api/vehicles/:id` | 🟢 |
 | Digital Garage — Service Log | M5 | `/maintenance` | *(new backend route needed)* | 🔴 |
 | Digital Garage — PUC History | M5 | `/puc` | *(new backend route needed)* | 🔴 |
-| Create Convoy | M6 | `/convoy/create` | `POST /api/rides` | 🔴 |
-| Join Convoy (6-digit code) | M6 | `/convoy/join` | `POST /api/rides/join` | 🔴 |
+| Create Convoy | M6 | `/convoy/create` | `POST /api/rides/create` | 🟢 |
+| Join Convoy (6-digit code) | M6 | `/convoy/join` | `POST /api/rides/join` | 🟢 |
 | Live Convoy Map | M6 | `/convoy/live` | Socket.IO + `GET /api/rides/:id` | 🔴 |
 | In-Ride HUD (Cockpit) | M7 | `/convoy/hud` | Socket.IO | 🔴 |
 | Emergency / SOS | M8 | `/assist` | `POST /api/assist` | 🔴 |
