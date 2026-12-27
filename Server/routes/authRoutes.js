@@ -113,61 +113,86 @@ router.post('/forgot-password', async (req, res) => {
     // Create reset URL (uses query param so static hosts like GitHub Pages don't 404)
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
     const resetUrl = `${frontendUrl}/?resetToken=${resetToken}`;
+    const emailHtml = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #FFCD00;">🏍️ RideSync Password Reset</h2>
+        <p>Hi ${user.name},</p>
+        <p>You requested to reset your password. Click the button below:</p>
+        <a href="${resetUrl}" style="
+          background-color: #FFCD00;
+          color: black;
+          padding: 12px 24px;
+          text-decoration: none;
+          border-radius: 8px;
+          display: inline-block;
+          margin: 16px 0;
+          font-weight: bold;
+        ">Reset My Password</a>
+        <p>This link expires in <strong>1 hour</strong>.</p>
+        <p>If you didn't request this, ignore this email.</p>
+        <hr/>
+        <p style="color: #666; font-size: 12px;">RideSync — Ride Together. Stay Connected.</p>
+      </div>
+    `;
 
-    // Development Environment Fallback: If no SMTP credentials provided, log to console
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.log('\n============================================================');
-      console.log('📧 [DEV EMAIL SIMULATOR] Password Reset Requested');
-      console.log(`To: ${user.email} (${user.name})`);
-      console.log(`Reset Token: ${resetToken}`);
-      console.log(`Reset Link: ${resetUrl}`);
-      console.log('Expires in: 1 Hour');
-      console.log('============================================================\n');
-
-      return res.json({
-        message: 'Password reset link sent to your email (Logged in Dev Console)',
-        devResetToken: resetToken
+    // Priority 1: Brevo HTTPS API (Works reliably on Render Cloud without SMTP port blocks)
+    if (process.env.BREVO_API_KEY) {
+      const senderEmail = process.env.EMAIL_SENDER || process.env.EMAIL_USER || 'brittochetty9@gmail.com';
+      const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'api-key': process.env.BREVO_API_KEY,
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: 'RideSync', email: senderEmail },
+          to: [{ email: user.email, name: user.name }],
+          subject: 'RideSync — Password Reset Request',
+          htmlContent: emailHtml
+        })
       });
+
+      if (!brevoRes.ok) {
+        const errBody = await brevoRes.text();
+        throw new Error(`Brevo email failed (${brevoRes.status}): ${errBody}`);
+      }
+
+      return res.json({ message: 'Password reset email sent!' });
     }
 
-    // Production SMTP Delivery
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-      }
+    // Priority 2: Localhost Gmail SMTP Delivery via Nodemailer
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASS
+        }
+      });
+
+      await transporter.sendMail({
+        from: process.env.EMAIL_USER,
+        to: user.email,
+        subject: 'RideSync — Password Reset Request',
+        html: emailHtml
+      });
+      return res.json({ message: 'Password reset email sent!' });
+    }
+
+    // Priority 3: Development Console Fallback
+    console.log('\n============================================================');
+    console.log('📧 [DEV EMAIL SIMULATOR] Password Reset Requested');
+    console.log(`To: ${user.email} (${user.name})`);
+    console.log(`Reset Token: ${resetToken}`);
+    console.log(`Reset Link: ${resetUrl}`);
+    console.log('Expires in: 1 Hour');
+    console.log('============================================================\n');
+
+    return res.json({
+      message: 'Password reset link sent to your email (Logged in Dev Console)',
+      devResetToken: resetToken
     });
-
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: user.email,
-      subject: 'RideSync — Password Reset Request',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #FFCD00;">🏍️ RideSync Password Reset</h2>
-          <p>Hi ${user.name},</p>
-          <p>You requested to reset your password. Click the button below:</p>
-          <a href="${resetUrl}" style="
-            background-color: #FFCD00;
-            color: black;
-            padding: 12px 24px;
-            text-decoration: none;
-            border-radius: 8px;
-            display: inline-block;
-            margin: 16px 0;
-            font-weight: bold;
-          ">Reset My Password</a>
-          <p>This link expires in <strong>1 hour</strong>.</p>
-          <p>If you didn't request this, ignore this email.</p>
-          <hr/>
-          <p style="color: #666; font-size: 12px;">RideSync — Ride Together. Stay Connected.</p>
-        </div>
-      `
-    };
-
-    await transporter.sendMail(mailOptions);
-    res.json({ message: 'Password reset email sent!' });
 
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

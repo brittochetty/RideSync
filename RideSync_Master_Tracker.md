@@ -28,10 +28,10 @@
 | M3 | Home Dashboard / Cockpit | P1 | 🟢 | ✅ | 1 | Live GPS stream, stats strip, Create Vehicle + circular garage |
 | M4 | Garage — Vehicle Management | P2 | 🟢 | ✅ | 3 | Add/Edit vehicle, catalog quick-pick, circular drawer, detail sheet |
 | M5 | Digital Garage — Maintenance Log | P2 | 🔴 | ❌ | 2 | Service history, PUC history (manual entry) |
-| M6 | Convoy / Ride Management | P2 | 🟡 | ✅ | 5 | Create + Vehicle Picker, Join 6-digit code, Lobby complete; Live map/GPS next |
-| M7 | In-Ride Cockpit (Live HUD) | P2 | 🔴 | ✅ | 1 | Real-time HUD, reactions, turn-by-turn |
+| M6 | Convoy / Ride Management | P2 | 🟢 | ✅ | 5 | Create + Vehicle Picker, Join 6-digit code, Lobby, Live Map, Straggler |
+| M7 | In-Ride Cockpit (Live HUD) | P2 | 🟢 | ✅ | 1 | Real-time Socket.IO HUD, speedometer, 1-tap reactions, straggler banner |
 | M8 | Emergency / Assist (SOS) | P3 | 🔴 | ✅ | 1 | SOS, mechanic, towing |
-| M9 | Family Watch | P3 | 🔴 | ⚠️ | 1 | Needs client clarification — what exactly? |
+| M9 | Family Watch | P3 | 🟢 | ✅ | 1 | Zero-login `?watch=RIDECODE` live Socket.IO tracking |
 | M10 | Alerts & Notifications | P3 | 🔴 | ❌ | — | Insurance expiry, PUC, straggler push alerts |
 | M11 | RTO Violation Check | P4 | 🔴 | 🔍 | — | Feasibility check with client |
 | M12 | Discover / Search Routes | P4 | 🔴 | ❌ | 1 | Community route discovery |

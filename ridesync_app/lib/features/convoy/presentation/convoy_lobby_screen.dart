@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/convoy_repository.dart';
 import 'convoy_controller.dart';
+import 'live_convoy_hud_screen.dart';
 
 /// Live Convoy Lobby displaying the shareable 6-digit ride code, destination,
 /// straggler alert threshold, joined riders, and leader controls.
@@ -223,15 +224,42 @@ class ConvoyLobbyScreen extends ConsumerWidget {
 
               const SizedBox(height: 24),
 
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => LiveConvoyHudScreen(ride: ride),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.map_rounded, color: Colors.black),
+                label: const Text('OPEN LIVE CONVOY HUD'),
+              ),
+              const SizedBox(height: 12),
+
               if (isLeader && ride.status == 'waiting')
-                ElevatedButton.icon(
+                OutlinedButton.icon(
                   onPressed: convoyState.isSubmitting
                       ? null
                       : () => ref
                           .read(convoyProvider.notifier)
                           .updateStatus(ride.rideCode, 'active'),
-                  icon: const Icon(Icons.play_arrow_rounded, color: Colors.black),
-                  label: const Text('START CONVOY'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    side: const BorderSide(color: AppColors.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded,
+                      color: AppColors.primary),
+                  label: const Text(
+                    'START CONVOY',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
 
               if (isLeader && ride.status == 'active')

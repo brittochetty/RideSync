@@ -41,6 +41,11 @@ dependencies:
   geolocator: ^13.0.2
   qr_flutter: ^4.1.0
 
+  # Live Map & Hybrid Real-Time WebSocket Tracking
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  web_socket_channel: ^3.0.1
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8

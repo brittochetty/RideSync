@@ -36,6 +36,8 @@ class MockConvoyRepository implements IConvoyRepository {
   Future<ConvoyRide> createRide({
     required String title,
     required String destinationName,
+    double destinationLat = 0,
+    double destinationLng = 0,
     required String mode,
     String? vehicleId,
   }) async {
@@ -48,12 +50,44 @@ class MockConvoyRepository implements IConvoyRepository {
       mode: mode,
       stragglerThresholdKm: mode == 'cycle' ? 1.0 : (mode == 'car' ? 8.0 : 5.0),
       destinationName: destinationName,
+      destinationLat: destinationLat,
+      destinationLng: destinationLng,
       status: 'waiting',
       riders: const [
         ConvoyRider(userId: 'u1', name: 'Britto', role: 'leader'),
       ],
     );
   }
+
+  @override
+  Future<List<PlaceSuggestion>> searchPlaces(String query) async => const [];
+
+  @override
+  Future<RoadRoutePlan> fetchRoadRoute({
+    required double fromLat,
+    required double fromLng,
+    required double toLat,
+    required double toLng,
+  }) async =>
+      const RoadRoutePlan(
+        provider: 'osrm',
+        totalDistanceKm: 10,
+        estimatedDurationMinutes: 20,
+        coordinates: [],
+        steps: [],
+      );
+
+  @override
+  Future<void> sendLocationHttp({
+    required String rideCode,
+    required double latitude,
+    required double longitude,
+    required double speedKmh,
+  }) async {}
+
+  @override
+  Future<List<ConvoyRider>> fetchLiveRidersHttp(String rideCode) async =>
+      const [];
 
   @override
   Future<ConvoyRide> joinRide({

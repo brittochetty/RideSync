@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
@@ -5,11 +6,13 @@ import '../../../core/utils/validators.dart';
 import '../../garage/domain/vehicle_repository.dart';
 import '../../garage/presentation/add_vehicle_screen.dart';
 import '../../garage/presentation/vehicle_controller.dart';
+import '../domain/convoy_repository.dart';
 import 'convoy_controller.dart';
 import 'convoy_lobby_screen.dart';
 
 /// Screen for creating a convoy: requires selecting a registered vehicle
-/// (or adding one inline if the user's garage is empty), then entering destination.
+/// (or adding one inline if the user's garage is empty), then searching
+/// and picking a real destination with coordinates for turn-by-turn routing.
 class CreateConvoyScreen extends ConsumerStatefulWidget {
   const CreateConvoyScreen({super.key});
 
@@ -22,6 +25,11 @@ class _CreateConvoyScreenState extends ConsumerState<CreateConvoyScreen> {
   final _titleCtrl = TextEditingController();
   final _destCtrl = TextEditingController();
   String? _selectedVehicleId;
+
+  PlaceSuggestion? _pickedDestination;
+  List<PlaceSuggestion> _suggestions = [];
+  bool _searchingPlaces = false;
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -40,9 +48,31 @@ class _CreateConvoyScreenState extends ConsumerState<CreateConvoyScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _titleCtrl.dispose();
     _destCtrl.dispose();
     super.dispose();
+  }
+
+  void _onDestinationChanged(String value) {
+    _pickedDestination = null;
+    _debounce?.cancel();
+    if (value.trim().length < 2) {
+      setState(() => _suggestions = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      if (!mounted) return;
+      setState(() => _searchingPlaces = true);
+      final results =
+          await ref.read(convoyProvider.notifier).searchPlaces(value.trim());
+      if (mounted) {
+        setState(() {
+          _suggestions = results;
+          _searchingPlaces = false;
+        });
+      }
+    });
   }
 
   Future<void> _openAddVehicleInline() async {
@@ -75,9 +105,19 @@ class _CreateConvoyScreenState extends ConsumerState<CreateConvoyScreen> {
       return;
     }
 
+    // If user didn't tap a suggestion chip, resolve the first search hit if any
+    var destLat = _pickedDestination?.latitude ?? 0.0;
+    var destLng = _pickedDestination?.longitude ?? 0.0;
+    if (destLat == 0 && _suggestions.isNotEmpty) {
+      destLat = _suggestions.first.latitude;
+      destLng = _suggestions.first.longitude;
+    }
+
     final ride = await ref.read(convoyProvider.notifier).createRide(
           title: _titleCtrl.text.trim(),
           destinationName: _destCtrl.text.trim(),
+          destinationLat: destLat,
+          destinationLng: destLng,
           mode: chosen.type,
           vehicleId: chosen.id,
         );
@@ -95,7 +135,7 @@ class _CreateConvoyScreenState extends ConsumerState<CreateConvoyScreen> {
     final convoyState = ref.watch(convoyProvider);
     final vehicles = vehicleState.vehicles;
 
-    if (_selectedVehicleId == null && vehicles.isNotEmpty) {
+    if (_selectedVehicleId == null && vehicles.isEmpty == false) {
       _selectedVehicleId = vehicleState.activeVehicle?.id ?? vehicles.first.id;
     }
 
@@ -281,7 +321,7 @@ class _CreateConvoyScreenState extends ConsumerState<CreateConvoyScreen> {
 
                 const SizedBox(height: 24),
                 const Text(
-                  '2. CONVOY DETAILS',
+                  '2. CONVOY & DESTINATION',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -306,15 +346,79 @@ class _CreateConvoyScreenState extends ConsumerState<CreateConvoyScreen> {
 
                 TextFormField(
                   controller: _destCtrl,
+                  onChanged: _onDestinationChanged,
                   validator: (v) =>
                       Validators.validateRequiredText(v, 'Destination'),
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Destination (e.g. Lonavala Tiger Point)',
-                    prefixIcon: Icon(Icons.flag_outlined,
+                  decoration: InputDecoration(
+                    labelText: 'Search Destination (e.g. Lonavala Tiger Point)',
+                    prefixIcon: const Icon(Icons.search_rounded,
                         color: AppColors.primary),
+                    suffixIcon: _searchingPlaces
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          )
+                        : (_pickedDestination != null
+                            ? const Icon(Icons.check_circle_rounded,
+                                color: AppColors.success)
+                            : null),
                   ),
                 ),
+
+                // Place Suggestions Dropdown
+                if (_suggestions.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.cardSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: _suggestions
+                          .map(
+                            (place) => ListTile(
+                              dense: true,
+                              leading: const Icon(Icons.location_on_rounded,
+                                  color: AppColors.primary, size: 20),
+                              title: Text(
+                                place.name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              subtitle: Text(
+                                place.address,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              onTap: () {
+                                setState(() {
+                                  _pickedDestination = place;
+                                  _destCtrl.text = place.name;
+                                  _suggestions = [];
+                                });
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 26),
 

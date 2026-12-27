@@ -190,6 +190,63 @@ router.patch('/:rideCode/status', protect, async (req, res) => {
   }
 });
 
+// 4B. HTTP FALLBACK: UPDATE RIDER LOCATION (used automatically if WebSocket drops in tunnels)
+router.post('/:rideCode/location', protect, async (req, res) => {
+  try {
+    const rideCode = String(req.params.rideCode).trim().toUpperCase();
+    const lat = Number(req.body?.latitude);
+    const lng = Number(req.body?.longitude);
+    const speed = Number(req.body?.speed) || 0;
+
+    if (Number.isNaN(lat) || Number.isNaN(lng)) {
+      return res.status(400).json({ message: 'Valid latitude and longitude required' });
+    }
+
+    await Ride.updateOne(
+      { rideCode, 'riders.user': req.user._id },
+      {
+        $set: {
+          'riders.$.location.latitude': lat,
+          'riders.$.location.longitude': lng,
+          'riders.$.speed': speed,
+          'riders.$.lastActive': new Date()
+        }
+      }
+    );
+
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// 4C. HTTP FALLBACK: FETCH LIVE RIDER POSITIONS (for patchy highway signal)
+router.get('/:rideCode/live', protect, async (req, res) => {
+  try {
+    const rideCode = String(req.params.rideCode).trim().toUpperCase();
+    const ride = await Ride.findOne({ rideCode }).select('rideCode status riders');
+    if (!ride) {
+      return res.status(404).json({ message: 'Ride not found' });
+    }
+
+    res.json({
+      rideCode: ride.rideCode,
+      status: ride.status,
+      riders: ride.riders.map((r) => ({
+        userId: r.user ? r.user.toString() : '',
+        name: r.name || 'Rider',
+        role: r.role || 'member',
+        latitude: r.location?.latitude || 0,
+        longitude: r.location?.longitude || 0,
+        speed: r.speed || 0,
+        lastActive: r.lastActive
+      }))
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
 // 5. FAMILY WATCH ROUTE — No auth required (Zero-login guest tracking)
 router.get('/watch/:rideCode', async (req, res) => {
   try {

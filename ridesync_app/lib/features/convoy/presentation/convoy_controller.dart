@@ -24,6 +24,8 @@ class ConvoyController extends StateNotifier<ConvoyState> {
   Future<ConvoyRide?> createRide({
     required String title,
     required String destinationName,
+    double destinationLat = 0,
+    double destinationLng = 0,
     required String mode,
     String? vehicleId,
   }) async {
@@ -32,6 +34,8 @@ class ConvoyController extends StateNotifier<ConvoyState> {
       final ride = await _repository.createRide(
         title: title,
         destinationName: destinationName,
+        destinationLat: destinationLat,
+        destinationLng: destinationLng,
         mode: mode,
         vehicleId: vehicleId,
       );
@@ -45,6 +49,11 @@ class ConvoyController extends StateNotifier<ConvoyState> {
       state = state.copyWith(isSubmitting: false, errorMessage: e.toString());
       return null;
     }
+  }
+
+  /// Searches places via backend `/api/maps/search` (MapmyIndia-ready + OSM fallback).
+  Future<List<PlaceSuggestion>> searchPlaces(String query) {
+    return _repository.searchPlaces(query);
   }
 
   /// Joins an existing convoy by 6-digit ride code with optional vehicle selection.

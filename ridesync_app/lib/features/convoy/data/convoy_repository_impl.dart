@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../domain/convoy_repository.dart';
 
-/// Concrete implementation of [IConvoyRepository] backed by Node.js `/api/rides`.
+/// Concrete implementation of [IConvoyRepository] backed by Node.js `/api/rides` & `/api/maps`.
 class ConvoyRepositoryImpl implements IConvoyRepository {
   final ApiClient _apiClient;
 
@@ -25,6 +25,8 @@ class ConvoyRepositoryImpl implements IConvoyRepository {
   Future<ConvoyRide> createRide({
     required String title,
     required String destinationName,
+    double destinationLat = 0,
+    double destinationLng = 0,
     required String mode,
     String? vehicleId,
   }) async {
@@ -37,6 +39,8 @@ class ConvoyRepositoryImpl implements IConvoyRepository {
           if (vehicleId != null && vehicleId.isNotEmpty) 'vehicleId': vehicleId,
           'destination': {
             'name': destinationName.trim(),
+            'latitude': destinationLat,
+            'longitude': destinationLng,
           },
         },
       );
@@ -68,7 +72,8 @@ class ConvoyRepositoryImpl implements IConvoyRepository {
   @override
   Future<ConvoyRide> fetchRideDetails(String rideCode) async {
     try {
-      final res = await _apiClient.dio.get('/rides/${rideCode.trim().toUpperCase()}');
+      final res =
+          await _apiClient.dio.get('/rides/${rideCode.trim().toUpperCase()}');
       return ConvoyRide.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {
       throw ApiClient.mapDioError(e);
@@ -88,6 +93,81 @@ class ConvoyRepositoryImpl implements IConvoyRepository {
       return ConvoyRide.fromJson(res.data['ride'] as Map<String, dynamic>);
     } catch (e) {
       throw ApiClient.mapDioError(e);
+    }
+  }
+
+  @override
+  Future<List<PlaceSuggestion>> searchPlaces(String query) async {
+    try {
+      final res = await _apiClient.dio.get(
+        '/maps/search',
+        queryParameters: {'query': query},
+      );
+      final list = res.data as List<dynamic>;
+      return list
+          .map((e) => PlaceSuggestion.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  Future<RoadRoutePlan> fetchRoadRoute({
+    required double fromLat,
+    required double fromLng,
+    required double toLat,
+    required double toLng,
+  }) async {
+    try {
+      final res = await _apiClient.dio.get(
+        '/maps/route',
+        queryParameters: {
+          'fromLat': fromLat,
+          'fromLng': fromLng,
+          'toLat': toLat,
+          'toLng': toLng,
+        },
+      );
+      return RoadRoutePlan.fromJson(res.data as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiClient.mapDioError(e);
+    }
+  }
+
+  @override
+  Future<void> sendLocationHttp({
+    required String rideCode,
+    required double latitude,
+    required double longitude,
+    required double speedKmh,
+  }) async {
+    try {
+      await _apiClient.dio.post(
+        '/rides/${rideCode.trim().toUpperCase()}/location',
+        data: {
+          'latitude': latitude,
+          'longitude': longitude,
+          'speed': speedKmh,
+        },
+      );
+    } catch (_) {
+      // Non-fatal fallback
+    }
+  }
+
+  @override
+  Future<List<ConvoyRider>> fetchLiveRidersHttp(String rideCode) async {
+    try {
+      final res = await _apiClient.dio
+          .get('/rides/${rideCode.trim().toUpperCase()}/live');
+      final ridersRaw = (res.data['riders'] as List?) ?? const [];
+      return ridersRaw
+          .whereType<Map<String, dynamic>>()
+          .map(ConvoyRider.fromJson)
+          .toList();
+    } catch (_) {
+      return [];
     }
   }
 }

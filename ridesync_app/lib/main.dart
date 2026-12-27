@@ -6,7 +6,8 @@ import 'features/auth/presentation/auth_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/mpin_screen.dart';
 import 'features/auth/presentation/reset_password_screen.dart';
-import 'features/home/presentation/home_dashboard_screen.dart';
+import 'features/convoy/presentation/family_watch_screen.dart';
+import 'features/home/presentation/main_shell_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,11 +28,21 @@ class RideSyncApp extends ConsumerStatefulWidget {
 
 class _RideSyncAppState extends ConsumerState<RideSyncApp> {
   String? _resetToken;
+  String? _watchCode;
 
   @override
   void initState() {
     super.initState();
     _resetToken = _extractResetToken();
+    _watchCode = _extractWatchCode();
+  }
+
+  String? _extractWatchCode() {
+    final code = Uri.base.queryParameters['watch'];
+    if (code != null && code.trim().isNotEmpty) {
+      return code.trim().toUpperCase();
+    }
+    return null;
   }
 
   String? _extractResetToken() {
@@ -52,7 +63,12 @@ class _RideSyncAppState extends ConsumerState<RideSyncApp> {
     final authState = ref.watch(authProvider);
 
     Widget homeScreen;
-    if (_resetToken != null) {
+    if (_watchCode != null) {
+      homeScreen = FamilyWatchScreen(
+        rideCode: _watchCode!,
+        onExitWatch: () => setState(() => _watchCode = null),
+      );
+    } else if (_resetToken != null) {
       homeScreen = ResetPasswordScreen(
         token: _resetToken!,
         onResetComplete: () {
@@ -73,7 +89,7 @@ class _RideSyncAppState extends ConsumerState<RideSyncApp> {
         onUnlocked: () => ref.read(authProvider.notifier).unlockCockpit(),
       );
     } else {
-      homeScreen = const HomeDashboardScreen();
+      homeScreen = const MainShellScreen();
     }
 
     return MaterialApp(
